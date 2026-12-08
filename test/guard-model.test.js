@@ -231,6 +231,13 @@ test("parseState and serializeState round-trip, and bad input reads as empty", (
   assert.deepEqual(M.parseState('{"ram":9,"cpu":"x","disk:/dev/a":2}'), { "disk:/dev/a": 2 })
 })
 
+test("manifest has the text fields the plugin marketplace requires", () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "manifest.json"), "utf8"))
+  for (const field of ["id", "name", "version", "author", "description", "license"]) {
+    assert.ok(typeof manifest[field] === "string" && manifest[field].trim(), field + " is missing")
+  }
+})
+
 test("manifest id and plugin folder files are present", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "manifest.json"), "utf8"))
   assert.equal(manifest.kinds.join(","), "service")

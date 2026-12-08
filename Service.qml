@@ -15,13 +15,48 @@ Item {
   readonly property int sampleIntervalMs: 30 * 1000
   readonly property string homePath: Quickshell.env("HOME")
 
-  // Level of each metric at the last check, as JSON. Saved so a shell restart
-  // does not repeat a notification the user has already seen.
-  PersistentProperties {
-    id: persisted
-    reloadableId: "io.github.youssofashraf.resource-guard"
-    property string guardState: "{}"
+  // Level of each metric at the last check, as JSON. Saved to a file so a shell
+  // restart or reboot does not repeat a notification the user has already seen.
+  property string guardState: "{}"
+
+  readonly property string stateDir:
+    (Quickshell.env("XDG_STATE_HOME") || homePath + "/.local/state") + "/resource-guard"
+  // The directory exists, and the saved state has been read (or there is none).
+  property bool storeReady: false
+  property bool stateLoaded: false
+
+  function loadState(text) {
+    if (stateLoaded) return
+    root.guardState = GuardModel.serializeState(GuardModel.parseState(text))
+    root.stateLoaded = true
   }
+
+  function saveState(next) {
+    if (next === root.guardState) return
+    root.guardState = next
+    if (root.storeReady) stateFile.setText(next)
+  }
+
+  FileView {
+    id: stateFile
+    path: root.storeReady ? root.stateDir + "/state.json" : ""
+    atomicWrites: true
+    printErrors: false
+    onLoaded: root.loadState(text())
+    onLoadFailed: root.loadState("")
+  }
+
+  Process {
+    id: storePrepare
+    command: ["mkdir", "-p", "--", root.stateDir]
+    // Without a directory the guard still warns; it just cannot remember.
+    onExited: function(code) {
+      if (code === 0) root.storeReady = true
+      else root.stateLoaded = true
+    }
+  }
+
+  Component.onCompleted: storePrepare.running = true
 
   // Previous /proc/stat reading, and recent CPU percentages for the average.
   property var previousCpu: null
@@ -32,7 +67,7 @@ Item {
 
   Timer {
     interval: root.sampleIntervalMs
-    running: true
+    running: root.stateLoaded
     repeat: true
     triggeredOnStart: true
     onTriggered: root.sample()
@@ -71,9 +106,9 @@ Item {
       disks: disks.length > 0 ? disks : null,
       ram: GuardModel.parseMemInfo(sections[1]),
       cpu: cpuAverage
-    }, GuardModel.parseState(persisted.guardState))
+    }, GuardModel.parseState(root.guardState))
 
-    persisted.guardState = GuardModel.serializeState(result.state)
+    root.saveState(GuardModel.serializeState(result.state))
     for (var i = 0; i < result.notify.length; i++) {
       root.notifyQueue.push(GuardModel.warningText(result.notify[i]))
     }

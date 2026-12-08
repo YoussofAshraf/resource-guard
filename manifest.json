@@ -2,7 +2,9 @@
   "schemaVersion": 1,
   "id": "io.github.youssofashraf.resource-guard",
   "name": "Resource Guard",
-  "version": "0.2.0",
+  "version": "0.2.1",
+  "author": "YoussofAshraf",
+  "license": "MIT",
   "description": "Warns when disk, memory or CPU use reaches 90%, 95% or 99%",
   "kinds": [
     "service"

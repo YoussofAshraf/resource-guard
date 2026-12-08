@@ -167,7 +167,7 @@ function warningText(item) {
   }
 }
 
-// The state is saved as JSON in the shell's persistent state.
+// The state is saved as JSON in a file (see Service.qml).
 function parseState(text) {
   try {
     var parsed = JSON.parse(text || "{}")

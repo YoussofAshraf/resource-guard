@@ -20,8 +20,10 @@ a notification when one of them reaches a level.
 - Each metric notifies once per level. It drops back to a lower level only
   when it reaches that level's re-arm line or below: 85% for warning, 90% for
   critical and 94% for emergency. Reaching 99% notifies once, not three times.
-- Levels are saved in the shell's persistent state, so a shell restart does
-  not repeat a notification the user has already seen.
+- Levels are saved in `~/.local/state/resource-guard/state.json` (under
+  `$XDG_STATE_HOME` if set), so a shell restart or reboot does not repeat a
+  notification the user has already seen. Delete the file to be warned again
+  after the next restart.
 
 The thresholds, re-arm lines and CPU window are constants at the top of
 `GuardModel.js`.
@@ -43,7 +45,12 @@ code before enabling it: plugins run unsandboxed with your user's permissions.
 omarchy plugin remove io.github.youssofashraf.resource-guard
 ```
 
-This turns the plugin off and removes its files.
+This turns the plugin off and removes its files. The saved levels stay behind;
+remove them with:
+
+```
+rm -r ~/.local/state/resource-guard
+```
 
 ## Permissions and data
 
@@ -52,14 +59,15 @@ This turns the plugin off and removes its files.
   lines of `/proc/meminfo`, and runs `df --output=source,target,pcent` on `/`
   and `$HOME`.
 - Sends notifications with `omarchy-notification-send`.
-- Saves one value, the notification level of each metric, in the shell's
-  persistent state. It also keeps the last CPU reading and the recent CPU
+- Saves one value, the notification level of each metric, in
+  `~/.local/state/resource-guard/state.json`. It also keeps the last CPU reading and the recent CPU
   history in memory only.
 - Does not change system or user configuration.
 
 ## External dependencies
 
-- `sh`, `head`, `grep` and `df` (GNU coreutils), to read the sample.
+- `sh`, `head`, `grep` and `df` (GNU coreutils and grep), to read the sample.
+- `mkdir`, to create the state directory.
 - `/proc/stat` and `/proc/meminfo` (Linux kernel), for CPU and memory.
 - `omarchy-notification-send`, to show the notifications.
 - The Omarchy shell (Quickshell), to run the service.
@@ -85,12 +93,15 @@ node --test test/
 
 ## Status
 
-- `GuardModel.js` is tested with node (29 tests). Two tests read the real
+- `GuardModel.js` is tested with node (30 tests). Two tests read the real
   `/proc/stat` and `/proc/meminfo` when they are available.
 - `manifest.json` passes `omarchy plugin validate`.
-- `Service.qml` has **not been run** in a live Omarchy shell. Before relying on
-  it, check that a warning appears for each resource, that the CPU warning does
-  not fire during a short build, and that a notification does not repeat after
-  the shell restarts.
+- Run in a live Omarchy 4.6.0 shell:
+  - CPU, with the real thresholds: a 60-second load on all cores sent nothing,
+    and a sustained load sent one "CPU maxed out" notification.
+  - Disk and memory, with the thresholds lowered for the test: both notified,
+    and neither repeated across two shell restarts.
+- Not tested live: disk and memory at the real thresholds, re-arming, and a
+  reboot.
 - Notification text is plain English. Omarchy's own messages go through
   `omarchy-i18n`, which this plugin does not use yet.
