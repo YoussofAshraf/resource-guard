@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "io.github.youssofashraf.disk-guard",
+  "id": "io.github.youssofashraf.resource-guard",
   "name": "Resource Guard",
   "version": "0.2.0",
   "description": "Warns when disk, memory or CPU use reaches 90%, 95% or 99%",

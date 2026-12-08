@@ -19,7 +19,7 @@ Item {
   // does not repeat a notification the user has already seen.
   PersistentProperties {
     id: persisted
-    reloadableId: "io.github.youssofashraf.disk-guard"
+    reloadableId: "io.github.youssofashraf.resource-guard"
     property string guardState: "{}"
   }
 

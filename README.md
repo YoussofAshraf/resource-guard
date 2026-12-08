@@ -40,7 +40,7 @@ code before enabling it: plugins run unsandboxed with your user's permissions.
 ## Removal
 
 ```
-omarchy plugin remove io.github.youssofashraf.disk-guard
+omarchy plugin remove io.github.youssofashraf.resource-guard
 ```
 
 This turns the plugin off and removes its files.
@@ -70,7 +70,7 @@ See [LICENSE](LICENSE).
 
 ## Files
 
-- `manifest.json`: plugin id `io.github.youssofashraf.disk-guard`, one `service` entry point.
+- `manifest.json`: plugin id `io.github.youssofashraf.resource-guard`, one `service` entry point.
 - `Service.qml`: the 30-second timer, the sample, and the notification queue.
 - `GuardModel.js`: the pure logic (parsing, levels, re-arming, text). Kept
   apart so it can be tested without the shell.
