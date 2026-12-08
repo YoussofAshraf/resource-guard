@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.youssofashraf.disk-guard",
+  "name": "Disk Guard",
+  "version": "0.1.0",
+  "description": "Warns once when the root or home filesystem fills up",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}
