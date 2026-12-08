@@ -1,15 +1,30 @@
-# Disk Guard
+# Resource Guard
 
 A headless Omarchy shell plugin (`kinds: ["service"]`). It has no bar widget,
-panel or overlay. Every 10 minutes it checks how full the root and home
-filesystems are, and sends one notification when one crosses 90%.
+panel or overlay. Every 30 seconds it reads disk, memory and CPU use, and sends
+a notification when one of them reaches a level.
 
-- Warning at 90% (normal urgency), and a critical notification at 95% or above.
-- Each filesystem is warned about once. It re-arms only after dropping to 85%
-  or below, so a disk hovering near 90% does not keep notifying.
-- The warned state is saved in the shell's persistent state, so a shell restart
-  does not repeat a warning the user has already seen.
-- Btrfs subvolumes (`/` and `/home`) share one device, so they produce one warning.
+| Level | Threshold | Urgency | Disk | Memory | CPU |
+|---|---|---|---|---|---|
+| Warning | 90% | normal | Disk almost full | Memory almost full | CPU busy |
+| Critical | 95% | critical | Disk nearly full | Memory nearly full | CPU very busy |
+| Emergency | 99% | critical | Disk full | Memory full | CPU maxed out |
+
+- **Disk:** the root (`/`) and home (`$HOME`) filesystems, as `df` reports them.
+  Btrfs subvolumes share one device, so they produce one warning.
+- **Memory:** the share of RAM in use, from `MemAvailable` in `/proc/meminfo`.
+  Memory that the kernel can reclaim counts as free.
+- **CPU:** the busy share of CPU time, averaged over the last two minutes (four
+  samples). A burst of a minute or so does not trigger it, but a load that
+  holds for the whole two minutes does.
+- Each metric notifies once per level. It drops back to a lower level only
+  when it reaches that level's re-arm line or below: 85% for warning, 90% for
+  critical and 94% for emergency. Reaching 99% notifies once, not three times.
+- Levels are saved in the shell's persistent state, so a shell restart does
+  not repeat a notification the user has already seen.
+
+The thresholds, re-arm lines and CPU window are constants at the top of
+`GuardModel.js`.
 
 ## Installation
 
@@ -33,15 +48,20 @@ This turns the plugin off and removes its files.
 ## Permissions and data
 
 - No network access.
-- Runs `df --output=source,target,pcent` on `/` and `$HOME`, every 10 minutes.
+- Every 30 seconds it reads `/proc/stat`, the `MemTotal` and `MemAvailable`
+  lines of `/proc/meminfo`, and runs `df --output=source,target,pcent` on `/`
+  and `$HOME`.
 - Sends notifications with `omarchy-notification-send`.
-- Saves one value, the list of warned devices, in the shell's persistent state.
+- Saves one value, the notification level of each metric, in the shell's
+  persistent state. It also keeps the last CPU reading and the recent CPU
+  history in memory only.
 - Does not change system or user configuration.
 
 ## External dependencies
 
-- `df` (GNU coreutils), to read filesystem usage.
-- `omarchy-notification-send`, to show the warning.
+- `sh`, `head`, `grep` and `df` (GNU coreutils), to read the sample.
+- `/proc/stat` and `/proc/meminfo` (Linux kernel), for CPU and memory.
+- `omarchy-notification-send`, to show the notifications.
 - The Omarchy shell (Quickshell), to run the service.
 
 ## License
@@ -51,10 +71,10 @@ See [LICENSE](LICENSE).
 ## Files
 
 - `manifest.json`: plugin id `io.github.youssofashraf.disk-guard`, one `service` entry point.
-- `Service.qml`: the timer, the `df` check, and the notification queue.
-- `DiskModel.js`: the pure logic (parsing, thresholds, re-arming, text). Kept
+- `Service.qml`: the 30-second timer, the sample, and the notification queue.
+- `GuardModel.js`: the pure logic (parsing, levels, re-arming, text). Kept
   apart so it can be tested without the shell.
-- `test/disk-model.test.js`: unit tests for `DiskModel.js`.
+- `test/guard-model.test.js`: unit tests for `GuardModel.js`.
 
 ## Checks
 
@@ -65,10 +85,12 @@ node --test test/
 
 ## Status
 
-- `DiskModel.js` is tested with node (12 tests).
+- `GuardModel.js` is tested with node (29 tests). Two tests read the real
+  `/proc/stat` and `/proc/meminfo` when they are available.
 - `manifest.json` passes `omarchy plugin validate`.
 - `Service.qml` has **not been run** in a live Omarchy shell. Before relying on
-  it, check that a warning appears when a disk is over 90%, and that the warning
-  does not repeat after the shell restarts.
+  it, check that a warning appears for each resource, that the CPU warning does
+  not fire during a short build, and that a notification does not repeat after
+  the shell restarts.
 - Notification text is plain English. Omarchy's own messages go through
   `omarchy-i18n`, which this plugin does not use yet.

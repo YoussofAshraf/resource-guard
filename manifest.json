@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "io.github.youssofashraf.disk-guard",
-  "name": "Disk Guard",
-  "version": "0.1.0",
-  "description": "Warns once when the root or home filesystem fills up",
+  "name": "Resource Guard",
+  "version": "0.2.0",
+  "description": "Warns when disk, memory or CPU use reaches 90%, 95% or 99%",
   "kinds": [
     "service"
   ],
